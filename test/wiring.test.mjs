@@ -520,6 +520,9 @@ test('apply 装配：一个命令 + 六条路由；每个 agent 拿到 5 个工�
     assert.equal(fake.commands.length, 1)
     // 6 = state / board / probe / stub.js / resolve / reproduce。
     assert.equal(fake.routes.length, 6)
+    // 路由表挂在进程级 webServer 上：注册必须由 fiber 的 effect 持有，
+    // 否则插件重载时同一条路径会撞上上一次残留的注册。
+    assert.deepEqual(fake.effects, ['debug-mode:routes'])
 
     // 装配时还没有 agent：既没有全局兜底注册，也没有凭空造段落。
     assert.equal(fake.toolRegistrations.length, 0)

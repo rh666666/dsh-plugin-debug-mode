@@ -30,6 +30,8 @@ export function createFakeContext(options = {}) {
   /** @type {Map<string, Function[]>} */
   const listeners = new Map()
   const warnings = []
+  /** @type {string[]} */
+  const effects = []
 
   const ctx = {
     logger: {
@@ -42,6 +44,17 @@ export function createFakeContext(options = {}) {
       bucket.push(listener)
       listeners.set(name, bucket)
       return () => undefined
+    },
+    /** Cordis 的清理钩子：立即执行 effect，收集它产出的 disposer 并记下 label。 */
+    effect(execute, label) {
+      effects.push(String(label ?? ''))
+      const produced = execute()
+      const disposers = Array.isArray(produced) ? [...produced] : [produced]
+      return () => {
+        for (const dispose of disposers.reverse()) {
+          if (typeof dispose === 'function') dispose()
+        }
+      }
     },
     get(name) {
       if (name === 'agents') {
@@ -93,7 +106,7 @@ export function createFakeContext(options = {}) {
     for (const listener of listeners.get(name) ?? []) listener(...args)
   }
 
-  return { ctx, emit, listeners, prompts, toolRegistrations, sections, routes, agents, commands, warnings, cwd: options.cwd }
+  return { ctx, emit, listeners, prompts, toolRegistrations, sections, routes, agents, commands, warnings, effects, cwd: options.cwd }
 }
 
 /**
